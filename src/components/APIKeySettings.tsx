@@ -288,7 +288,8 @@ export default function APIKeySettings({ onClose, onSave, currentProvider, curre
               <p className="text-[11px] text-sub font-medium">Veiligheid</p>
               <p className="text-[10px] text-dim leading-relaxed">
                 Je API key wordt lokaal opgeslagen in je browser (localStorage). 
-                De key wordt nooit naar onze servers gestuurd — API calls gaan direct van jouw browser naar {currentProviderInfo.name}.
+                API calls worden veilig gerouteerd via onze server-side proxy naar {currentProviderInfo.name} — 
+                je key verlaat nooit je sessie en wordt niet opgeslagen op onze servers.
               </p>
             </div>
           </div>

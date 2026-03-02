@@ -4,8 +4,10 @@ import {
   Rocket, Upload, Sparkles, Zap, Shield, Globe,
   Star, CheckCircle2, Bot, Download,
   FolderArchive, FileCode2, Layers, Maximize2, X, ArrowLeft, Sun, Moon,
-  User, LogOut, LayoutDashboard, CreditCard, LayoutGrid, Cookie, Key
+  User, LogOut, LayoutDashboard, CreditCard, LayoutGrid, Cookie, Key,
+  Settings, ChevronDown
 } from 'lucide-react';
+import UserSettingsPanel from './components/UserSettingsPanel';
 import { BusinessFormData, LogEntry, ROIData, AppPhase, UserProfile, SavedApp, SaaSPage } from './types';
 import { generateROI, generateLogSteps, generateFlutterCode } from './mockData';
 import { downloadFlutterProject } from './utils/generateFlutterZip';
@@ -63,6 +65,9 @@ export default function App() {
   const [showCookieBanner, setShowCookieBanner] = useState(() => {
     return !localStorage.getItem('forgelocal-cookies-accepted');
   });
+
+  // User Settings
+  const [showUserSettings, setShowUserSettings] = useState(false);
 
   // AI Settings
   const [showApiSettings, setShowApiSettings] = useState(false);
@@ -323,7 +328,7 @@ export default function App() {
     return (
       <div className="min-h-screen">
         <div className="fixed inset-0 overflow-hidden pointer-events-none"><div className="hero-orb-1 opacity-30" /><div className="hero-orb-2 opacity-30" /></div>
-        <AppHeader theme={theme} toggleTheme={toggleTheme} user={user} onSignOut={handleSignOut} onDashboard={() => setPage('dashboard')} onBack={() => setPage('landing')} onLogin={() => setShowAuth(true)} onPricing={() => { setPage('landing'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} onApiSettings={() => setShowApiSettings(true)} hasApiKey={!!(aiConfig && aiConfig.apiKey)} />
+        <AppHeader theme={theme} toggleTheme={toggleTheme} user={user} onSignOut={handleSignOut} onDashboard={() => setPage('dashboard')} onBack={() => setPage('landing')} onLogin={() => setShowAuth(true)} onPricing={() => { setPage('landing'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} onApiSettings={() => setShowApiSettings(true)} hasApiKey={!!(aiConfig && aiConfig.apiKey)} onOpenSettings={() => setShowUserSettings(true)} />
         <main className="relative z-10">
           <Dashboard user={user} onNewApp={goToBuilder}
             onOpenApp={openAppInBuilder}
@@ -345,7 +350,7 @@ export default function App() {
     return (
       <div className="min-h-screen">
         <div className="fixed inset-0 overflow-hidden pointer-events-none"><div className="hero-orb-1 opacity-30" /><div className="hero-orb-2 opacity-30" /></div>
-        <AppHeader theme={theme} toggleTheme={toggleTheme} user={user} onSignOut={handleSignOut} onDashboard={() => setPage('dashboard')} onBack={() => setPage('dashboard')} onLogin={() => setShowAuth(true)} onPricing={() => { setPage('landing'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} onApiSettings={() => setShowApiSettings(true)} hasApiKey={!!(aiConfig && aiConfig.apiKey)} />
+        <AppHeader theme={theme} toggleTheme={toggleTheme} user={user} onSignOut={handleSignOut} onDashboard={() => setPage('dashboard')} onBack={() => setPage('dashboard')} onLogin={() => setShowAuth(true)} onPricing={() => { setPage('landing'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} onApiSettings={() => setShowApiSettings(true)} hasApiKey={!!(aiConfig && aiConfig.apiKey)} onOpenSettings={() => setShowUserSettings(true)} />
         <main className="relative z-10">
           <PlayStoreAssets app={selectedApp} onBack={() => setPage('dashboard')} showToast={showToastMsg} />
         </main>
@@ -358,7 +363,7 @@ export default function App() {
     return (
       <div className="min-h-screen">
         <div className="fixed inset-0 overflow-hidden pointer-events-none"><div className="hero-orb-1 opacity-30" /><div className="hero-orb-2 opacity-30" /></div>
-        <AppHeader theme={theme} toggleTheme={toggleTheme} user={user} onSignOut={handleSignOut} onDashboard={() => setPage('dashboard')} onBack={() => setPage('dashboard')} onLogin={() => setShowAuth(true)} onPricing={() => { setPage('landing'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} onApiSettings={() => setShowApiSettings(true)} hasApiKey={!!(aiConfig && aiConfig.apiKey)} />
+        <AppHeader theme={theme} toggleTheme={toggleTheme} user={user} onSignOut={handleSignOut} onDashboard={() => setPage('dashboard')} onBack={() => setPage('dashboard')} onLogin={() => setShowAuth(true)} onPricing={() => { setPage('landing'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} onApiSettings={() => setShowApiSettings(true)} hasApiKey={!!(aiConfig && aiConfig.apiKey)} onOpenSettings={() => setShowUserSettings(true)} />
         <main className="relative z-10">
           <MaintenanceAgent app={selectedApp} onBack={() => setPage('dashboard')} showToast={showToastMsg} />
         </main>
@@ -378,6 +383,7 @@ export default function App() {
         onPricing={() => { setPage('landing'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
         onApiSettings={() => setShowApiSettings(true)}
         hasApiKey={!!(aiConfig && aiConfig.apiKey)}
+        onOpenSettings={() => setShowUserSettings(true)}
         extra={
           <>
             {(phase === 'building' || phase === 'complete') && (
@@ -424,6 +430,22 @@ export default function App() {
           showToast={showToastMsg}
         />
       )}</AnimatePresence>
+
+      {/* User Settings Panel */}
+      <AnimatePresence>
+        {showUserSettings && user && (
+          <UserSettingsPanel
+            user={user}
+            onClose={() => setShowUserSettings(false)}
+            onSignOut={() => { setShowUserSettings(false); handleSignOut(); }}
+            showToast={showToastMsg}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            hasApiKey={!!(aiConfig && aiConfig.apiKey)}
+            onOpenAiSettings={() => { setShowUserSettings(false); setShowApiSettings(true); }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Confetti */}
       {showConfetti && (
@@ -581,13 +603,28 @@ interface AppHeaderProps {
   extra?: React.ReactNode;
   onApiSettings?: () => void;
   hasApiKey?: boolean;
+  onOpenSettings?: () => void;
 }
 
-const AppHeader: React.FC<AppHeaderProps & { onPricing?: () => void }> = ({ theme, toggleTheme, user, onSignOut, onDashboard, onBack, onLogin, extra, onPricing, onApiSettings, hasApiKey }) => {
+const AppHeader: React.FC<AppHeaderProps & { onPricing?: () => void }> = ({ theme, toggleTheme, user, onSignOut, onDashboard, onBack, onLogin, extra, onPricing, onApiSettings, hasApiKey, onOpenSettings }) => {
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Click outside to close
+  useEffect(() => {
+    if (!showUserMenu) return;
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+    // Small delay to prevent the same click from closing it
+    const timer = setTimeout(() => document.addEventListener('click', handler), 10);
+    return () => { clearTimeout(timer); document.removeEventListener('click', handler); };
+  }, [showUserMenu]);
 
   return (
-    <header className="relative z-10 border-b border-soft">
+    <header className="relative z-40 border-b border-soft">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button onClick={onBack} className="flex items-center gap-2 cursor-pointer text-sub hover:text-hero transition-colors mr-2">
@@ -603,7 +640,7 @@ const AppHeader: React.FC<AppHeaderProps & { onPricing?: () => void }> = ({ them
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* AI Connect Button — ALWAYS VISIBLE on all screen sizes */}
+          {/* AI Connect Button */}
           {onApiSettings && (
             <motion.button
               onClick={onApiSettings}
@@ -616,8 +653,8 @@ const AppHeader: React.FC<AppHeaderProps & { onPricing?: () => void }> = ({ them
               }`}
             >
               <Key size={14} />
-              <span className="hidden xs:inline">{hasApiKey ? '✓ AI Connected' : '🔑 Connect AI'}</span>
-              <span className="xs:hidden">{hasApiKey ? '✓' : '🔑'}</span>
+              <span className="hidden sm:inline">{hasApiKey ? '✓ AI Connected' : '🔑 Connect AI'}</span>
+              <span className="sm:hidden">{hasApiKey ? '✓' : '🔑'}</span>
             </motion.button>
           )}
 
@@ -644,36 +681,114 @@ const AppHeader: React.FC<AppHeaderProps & { onPricing?: () => void }> = ({ them
           </button>
 
           {user ? (
-            <div className="relative">
-              <button onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl card-surface cursor-pointer hover:bg-white/10 transition-all"
+            <div className="relative" ref={menuRef}>
+              <button 
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer transition-all ${
+                  showUserMenu 
+                    ? 'bg-green-500/10 border border-green-500/20' 
+                    : 'card-surface hover:bg-white/10'
+                }`}
               >
-                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white text-xs font-bold">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white text-xs font-bold shadow-md">
                   {(user.name || user.email)[0].toUpperCase()}
                 </div>
-                <span className="text-sub text-xs font-medium hidden sm:block">{user.name || user.email.split('@')[0]}</span>
+                <div className="hidden sm:block text-left mr-1">
+                  <p className="text-xs font-semibold text-hero leading-none">{user.name || user.email.split('@')[0]}</p>
+                  <p className="text-[9px] text-dim leading-none mt-0.5">{user.plan === 'free' ? 'Free Plan' : user.plan === 'pro' ? 'Pro Plan' : 'Agency'}</p>
+                </div>
+                <ChevronDown size={12} className={`text-dim transition-transform hidden sm:block ${showUserMenu ? 'rotate-180' : ''}`} />
               </button>
+
               <AnimatePresence>
                 {showUserMenu && (
-                  <motion.div initial={{ opacity: 0, y: 5, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                    className="absolute right-0 top-12 w-48 glass-card rounded-xl p-2 shadow-2xl z-50"
+                  <motion.div 
+                    initial={{ opacity: 0, y: 8, scale: 0.95 }} 
+                    animate={{ opacity: 1, y: 0, scale: 1 }} 
+                    exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 top-[calc(100%+8px)] w-64 glass-card rounded-2xl shadow-2xl overflow-hidden"
+                    style={{ zIndex: 9990 }}
                   >
-                    <button onClick={() => { onDashboard(); setShowUserMenu(false); }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sub text-sm hover:bg-white/5 cursor-pointer transition-all text-left"
-                    >
-                      <LayoutDashboard size={14} /> Dashboard
-                    </button>
-                    <button onClick={() => { onDashboard(); setShowUserMenu(false); }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sub text-sm hover:bg-white/5 cursor-pointer transition-all text-left"
-                    >
-                      <CreditCard size={14} /> Subscription
-                    </button>
-                    <div className="h-px bg-white/5 my-1" />
-                    <button onClick={() => { onSignOut(); setShowUserMenu(false); }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-red-400 text-sm hover:bg-red-500/10 cursor-pointer transition-all text-left"
-                    >
-                      <LogOut size={14} /> Sign Out
-                    </button>
+                    {/* User info header */}
+                    <div className="p-4 border-b border-soft">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white text-sm font-bold shadow-md">
+                          {(user.name || user.email)[0].toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-hero truncate">{user.name || 'User'}</p>
+                          <p className="text-[10px] text-dim truncate">{user.email}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Menu items */}
+                    <div className="p-2">
+                      <button 
+                        onClick={() => { setShowUserMenu(false); onDashboard(); }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sub text-sm hover:bg-white/5 hover:text-hero cursor-pointer transition-all text-left"
+                      >
+                        <LayoutDashboard size={15} className="text-green-400" />
+                        <div>
+                          <p className="font-medium">My Apps</p>
+                          <p className="text-[10px] text-dim">View all your built apps</p>
+                        </div>
+                      </button>
+
+                      {onOpenSettings && (
+                        <button 
+                          onClick={() => { setShowUserMenu(false); onOpenSettings(); }}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sub text-sm hover:bg-white/5 hover:text-hero cursor-pointer transition-all text-left"
+                        >
+                          <Settings size={15} className="text-blue-400" />
+                          <div>
+                            <p className="font-medium">Settings</p>
+                            <p className="text-[10px] text-dim">Profile, security, notifications</p>
+                          </div>
+                        </button>
+                      )}
+
+                      {onApiSettings && (
+                        <button 
+                          onClick={() => { setShowUserMenu(false); onApiSettings(); }}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sub text-sm hover:bg-white/5 hover:text-hero cursor-pointer transition-all text-left"
+                        >
+                          <Key size={15} className={hasApiKey ? 'text-green-400' : 'text-amber-400'} />
+                          <div>
+                            <p className="font-medium flex items-center gap-2">
+                              AI Settings
+                              {hasApiKey && <span className="w-1.5 h-1.5 rounded-full bg-green-400" />}
+                            </p>
+                            <p className="text-[10px] text-dim">{hasApiKey ? 'Connected & active' : 'Connect your API key'}</p>
+                          </div>
+                        </button>
+                      )}
+
+                      {onPricing && (
+                        <button 
+                          onClick={() => { setShowUserMenu(false); onPricing(); }}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sub text-sm hover:bg-white/5 hover:text-hero cursor-pointer transition-all text-left"
+                        >
+                          <CreditCard size={15} className="text-purple-400" />
+                          <div>
+                            <p className="font-medium">Subscription</p>
+                            <p className="text-[10px] text-dim">{user.plan === 'free' ? 'Free plan' : user.plan === 'pro' ? 'Pro — €49/mo' : 'Agency — €199/mo'}</p>
+                          </div>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Sign out */}
+                    <div className="p-2 border-t border-soft">
+                      <button 
+                        onClick={() => { setShowUserMenu(false); onSignOut(); }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-400 text-sm hover:bg-red-500/10 cursor-pointer transition-all text-left"
+                      >
+                        <LogOut size={15} />
+                        <p className="font-medium">Sign Out</p>
+                      </button>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
